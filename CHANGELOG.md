@@ -12,6 +12,18 @@ All notable changes to this project are documented in this file.
 
 * Support named and positional query bind values through `QueryRequest.params()`.
 
+## [0.2.0](https://github.com/altertable-ai/altertable-lakehouse-java/compare/altertable-lakehouse-java-v0.1.4...altertable-lakehouse-java-v0.2.0) (2026-12-09)
+
+
+### Features
+
+* **query:** support bind parameters ([#29](https://github.com/altertable-ai/altertable-lakehouse-java/issues/29)) ([5ef351d](https://github.com/altertable-ai/altertable-lakehouse-java/commit/5ef351d35885984f86184ac647131175e7999b24))
+
+
+### Bug Fixes
+
+* **query:** omit unspecified bind parameters ([#32](https://github.com/altertable-ai/altertable-lakehouse-java/issues/32)) ([1a477b0](https://github.com/altertable-ai/altertable-lakehouse-java/commit/1a477b0afbba8f6424aedf130ed393cde3664ae0))
+
 ## [0.1.4](https://github.com/altertable-ai/altertable-lakehouse-java/compare/altertable-lakehouse-java-v0.1.3...altertable-lakehouse-java-v0.1.4) (2026-09-07)
 
 
