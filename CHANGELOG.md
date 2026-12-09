@@ -6,6 +6,7 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+* Return each streamed query row without waiting for the following row or response end.
 * Omit unspecified query bind parameters instead of sending `params: null`.
 
 ### Added
