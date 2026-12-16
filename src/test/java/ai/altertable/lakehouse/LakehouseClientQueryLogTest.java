@@ -20,7 +20,7 @@ class LakehouseClientQueryLogTest {
         "session_id":"01a15e80-2126-72b1-9293-3ad1199ea0b2",
         "client_interface":"HTTP", "error":null, "stats":null,
         "visible":true, "requested_by":"someone", "user_agent":"ua",
-        "threads":32, "fingerprint":"query-fingerprint",
+        "threads":32, "fingerprint":9223372036854775807,
         "session_catalog":"catalog", "session_schema":"main",
         "percentage":30.001622776575903, "rows_processed":30000872,
         "total_rows":99997499, "future_field":"ignored"
@@ -37,13 +37,15 @@ class LakehouseClientQueryLogTest {
       assertEquals(99997499L, log.progress().totalRows());
       assertNull(log.durationMs());
       assertEquals(32, log.threads());
-      assertEquals("query-fingerprint", log.fingerprint());
+      assertEquals(Long.valueOf(Long.MAX_VALUE), log.fingerprint());
       assertEquals("catalog", log.sessionCatalog());
       assertEquals("main", log.sessionSchema());
       assertEquals(30000872L, log.rowsProcessed());
       assertEquals(99997499L, log.totalRows());
       var wire = new ObjectMapper().valueToTree(log);
       assertFalse(wire.has("progress"));
+      assertTrue(wire.path("fingerprint").isIntegralNumber());
+      assertEquals(Long.MAX_VALUE, wire.path("fingerprint").longValue());
       assertEquals(30000872L, wire.path("rows_processed").asLong());
     });
   }
@@ -59,12 +61,26 @@ class LakehouseClientQueryLogTest {
       assertNull(log.rowsProcessed());
       assertNull(log.totalRows());
       assertNull(log.threads());
+      assertNull(log.fingerprint());
       assertEquals(42L, log.durationMs());
       var wire = new ObjectMapper().valueToTree(log);
+      assertFalse(wire.has("fingerprint"));
       assertFalse(wire.has("percentage"));
       assertFalse(wire.has("rows_processed"));
       assertFalse(wire.has("total_rows"));
     });
+  }
+
+  @Test void fingerprintRetainsSignedInt64AndExplicitNull() throws Exception {
+    withResponse("{\"fingerprint\":-9223372036854775808}", client -> {
+      var log = client.getQuery(QUERY_ID);
+      assertEquals(Long.valueOf(Long.MIN_VALUE), log.fingerprint());
+      var wire = new ObjectMapper().valueToTree(log);
+      assertTrue(wire.path("fingerprint").isIntegralNumber());
+      assertEquals(Long.MIN_VALUE, wire.path("fingerprint").longValue());
+    });
+    withResponse("{\"fingerprint\":null}", client ->
+        assertNull(client.getQuery(QUERY_ID).fingerprint()));
   }
 
   @Test void retainsLegacySessionKindAndSourceConstructor() throws Exception {
