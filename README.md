@@ -38,8 +38,8 @@ Create `LakehouseClient` with `LakehouseClient.Config`. The client uses Java's b
 
 - `query(QueryRequest)` returns a lazy `QueryResult`. Read `metadata()`, `schema()`, `columns()`, and iterate rows; call `close()` if you stop early.
 - `queryAll(QueryRequest)` returns `QueryAllResult` with its typed schema and all rows collected.
-- `getQuery(UUID)` returns `QueryLogResponse`.
-- `cancelQuery(UUID, String)` cancels a query for the supplied session.
+- `getQuery(UUID)` returns `QueryLogResponse`, including `HTTP` client interfaces, thread/fingerprint/session metadata, and optional top-level progress fields. `progress()` is a convenience view of `percentage()`, `rowsProcessed()`, and `totalRows()`; it returns `null` when no estimate is available.
+- `cancelQuery(UUID)` cancels a query without requiring its session id. `cancelQuery(UUID, String)` remains available for older servers requiring an explicit session.
 
 Each `QueryColumn` carries a name and SQL type. Legacy name-only schema responses remain supported with a null type.
 
@@ -55,7 +55,7 @@ var request = new LakehouseClient.QueryRequest("SELECT $min_age", null, null, nu
 var filtered = client.queryAll(request);
 
 var log = client.getQuery(queryId);
-var cancelled = client.cancelQuery(queryId, sessionId);
+var cancelled = client.cancelQuery(queryId);
 ```
 
 ### Ingestion
