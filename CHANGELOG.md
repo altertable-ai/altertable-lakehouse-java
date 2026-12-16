@@ -6,9 +6,13 @@ All notable changes to this project are documented in this file.
 
 ### Fixed
 
+* Decode current `HTTP` query logs and their optional flat progress, thread, fingerprint, and session metadata. Retain the earlier source constructor and `progress()` convenience accessor.
+
 * Omit unspecified query bind parameters instead of sending `params: null`.
 
 ### Added
+
+* Cancel queries without a session id using `cancelQuery(UUID)`, alongside the existing explicit-session overload.
 
 * Support named and positional query bind values through `QueryRequest.params()`.
 

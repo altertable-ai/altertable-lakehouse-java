@@ -93,6 +93,12 @@ public final class LakehouseClient {
     return sendJson("getQuery", "GET", "/query/" + requireId(queryId, "queryId"), Map.of(), null, QueryLogResponse.class);
   }
 
+  /** Cancels a query without requiring its session id. */
+  public CancelQueryResponse cancelQuery(UUID queryId) {
+    return sendJson("cancelQuery", "DELETE", "/query/" + requireId(queryId, "queryId"), Map.of(), null, CancelQueryResponse.class);
+  }
+
+  /** Compatibility overload for servers requiring an explicit session id. */
   public CancelQueryResponse cancelQuery(UUID queryId, String sessionId) {
     return sendJson("cancelQuery", "DELETE", "/query/" + requireId(queryId, "queryId"), Map.of("session_id", requireText(sessionId, "sessionId")), null, CancelQueryResponse.class);
   }
@@ -232,7 +238,7 @@ public final class LakehouseClient {
   public enum UploadMode { CREATE("create"), APPEND("append"), OVERWRITE("overwrite"); private final String value; UploadMode(String value) { this.value = value; } @JsonValue public String value() { return value; } }
   public enum AppendErrorCode { INVALID_DATA("invalid-data"), INCOMPATIBLE_SCHEMA("incompatible-schema"); private final String value; AppendErrorCode(String value) { this.value = value; } @JsonValue public String value() { return value; } @JsonCreator public static AppendErrorCode from(String value) { for (AppendErrorCode code : values()) if (code.value.equals(value)) return code; throw new IllegalArgumentException("Unknown append error code: " + value); } }
   public enum TaskStatus { PENDING("pending"), COMPLETED("completed"); private final String value; TaskStatus(String value) { this.value = value; } @JsonValue public String value() { return value; } @JsonCreator public static TaskStatus from(String value) { return valueOf(value.toUpperCase(Locale.ROOT)); } }
-  public enum SessionKind { ArrowFlightSQL, HttpQuery, HttpCancel, HttpValidate, HttpExplain, HttpAutocomplete, Postgres }
+  public enum SessionKind { ArrowFlightSQL, HTTP, HttpQuery, HttpCancel, HttpValidate, HttpExplain, HttpAutocomplete, Postgres }
 
   /** A JSON object or JSON array, preserving the append endpoint's one-of request contract. */
   public record AppendRequest(JsonNode payload) {
@@ -276,7 +282,18 @@ public final class LakehouseClient {
   public record ScanStats(@JsonProperty("estimated_result_rows") long estimatedResultRows, @JsonProperty("estimated_scanned_rows") long estimatedScannedRows) { }
   public record QueryStats(CachingStats caching, MemoryStats memory, ScanStats scan) { }
   public record QueryProgress(double percentage, @JsonProperty("rows_processed") long rowsProcessed, @JsonProperty("total_rows") long totalRows) { }
-  public record QueryLogResponse(UUID uuid, @JsonProperty("start_time") String startTime, @JsonProperty("end_time") String endTime, @JsonProperty("duration_ms") Long durationMs, String query, @JsonProperty("session_id") String sessionId, @JsonProperty("client_interface") SessionKind clientInterface, String error, QueryStats stats, QueryProgress progress, Boolean visible, @JsonProperty("requested_by") String requestedBy, @JsonProperty("user_agent") String userAgent) { }
+  @JsonInclude(JsonInclude.Include.NON_NULL)
+  public record QueryLogResponse(UUID uuid, @JsonProperty("start_time") String startTime, @JsonProperty("end_time") String endTime, @JsonProperty("duration_ms") Long durationMs, String query, @JsonProperty("session_id") String sessionId, @JsonProperty("client_interface") SessionKind clientInterface, String error, QueryStats stats, Boolean visible, @JsonProperty("requested_by") String requestedBy, @JsonProperty("user_agent") String userAgent, Integer threads, Long fingerprint, @JsonProperty("session_catalog") String sessionCatalog, @JsonProperty("session_schema") String sessionSchema, Double percentage, @JsonProperty("rows_processed") Long rowsProcessed, @JsonProperty("total_rows") Long totalRows) {
+    /** Preserves source compatibility with the earlier nested-progress model. */
+    public QueryLogResponse(UUID uuid, String startTime, String endTime, Long durationMs, String query, String sessionId, SessionKind clientInterface, String error, QueryStats stats, QueryProgress progress, Boolean visible, String requestedBy, String userAgent) {
+      this(uuid, startTime, endTime, durationMs, query, sessionId, clientInterface, error, stats, visible, requestedBy, userAgent, null, null, null, null,
+          progress == null ? null : progress.percentage(), progress == null ? null : progress.rowsProcessed(), progress == null ? null : progress.totalRows());
+    }
+    /** Returns no estimate when the optional top-level progress fields are absent. */
+    public QueryProgress progress() {
+      return percentage == null || rowsProcessed == null || totalRows == null ? null : new QueryProgress(percentage, rowsProcessed, totalRows);
+    }
+  }
   public record QueryColumn(String name, String type) { }
   public record QueryAllResult(JsonNode metadata, List<String> columns, List<List<JsonNode>> rows, List<QueryColumn> schema) {
     public QueryAllResult(JsonNode metadata, List<String> columns, List<List<JsonNode>> rows) { this(metadata, columns, rows, columns == null ? null : columns.stream().map(name -> new QueryColumn(name, null)).toList()); }
