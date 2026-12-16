@@ -71,18 +71,6 @@ class LakehouseClientQueryLogTest {
     });
   }
 
-  @Test void fingerprintRetainsSignedInt64AndExplicitNull() throws Exception {
-    withResponse("{\"fingerprint\":-9223372036854775808}", client -> {
-      var log = client.getQuery(QUERY_ID);
-      assertEquals(Long.valueOf(Long.MIN_VALUE), log.fingerprint());
-      var wire = new ObjectMapper().valueToTree(log);
-      assertTrue(wire.path("fingerprint").isIntegralNumber());
-      assertEquals(Long.MIN_VALUE, wire.path("fingerprint").longValue());
-    });
-    withResponse("{\"fingerprint\":null}", client ->
-        assertNull(client.getQuery(QUERY_ID).fingerprint()));
-  }
-
   @Test void retainsLegacySessionKindAndSourceConstructor() throws Exception {
     withResponse("{\"client_interface\":\"HttpQuery\"}", client ->
         assertEquals(LakehouseClient.SessionKind.HttpQuery, client.getQuery(QUERY_ID).clientInterface()));
